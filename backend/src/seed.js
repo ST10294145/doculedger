@@ -2,7 +2,11 @@ import 'dotenv/config';
 import bcrypt from 'bcryptjs';
 import { pool } from './db.js';
 
-const password = 'DocuLedger#2026';
+const password = process.env.SEED_PASSWORD;
+if (!password) {
+  console.error('Set SEED_PASSWORD in .env first');
+  process.exit(1);
+}
 
 const users = [
   ['Admin User', 'admin@doculedger.test', 'Admin'],
@@ -18,7 +22,8 @@ for (const [name, email, role] of users) {
   await pool.query(
     `insert into users (name, email, password_hash, role)
      values ($1, $2, $3, $4)
-     on conflict (email) do nothing`,
+     on conflict (email) do update
+     set password_hash = excluded.password_hash, role = excluded.role`,
     [name, email, hash, role]
   );
   console.log(`Seeded ${role}: ${email}`);
