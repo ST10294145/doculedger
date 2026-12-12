@@ -28,7 +28,7 @@ export function normalizeInvoiceNumber(value) {
 }
 
 // Finds possible duplicates: same invoice number, or same vendor and amount
-async function findDuplicates(doc) {
+export async function findDuplicates(doc) {
   const found = [];
   if (doc.invoice_number_normalized) {
     const r = await pool.query(
