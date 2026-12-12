@@ -1,5 +1,6 @@
 // Load the values from the .env file (database string, JWT secret)
 import 'dotenv/config';
+import documentRoutes from './routes/documentRoutes.js';
 
 // Tools for building file paths
 import path from 'path';
@@ -46,6 +47,9 @@ app.get('/api/health', async (req, res) => {
 
 // All login routes start with /api/auth (login, logout, me)
 app.use('/api/auth', authRoutes);
+
+// All document routes start with /api/documents (upload for now)
+app.use('/api/documents', documentRoutes);
 
 // Any other /api path doesn't exist: reply with JSON, not a web page
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
