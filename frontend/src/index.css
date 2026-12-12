@@ -58,3 +58,38 @@ button {
 .error {
   color: #dc2626;
 }
+
+a {
+  color: #2563eb;
+}
+select {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+}
+.row {
+  display: flex;
+  gap: 8px;
+}
+.secondary {
+  background: #6b7280;
+}
+.warn {
+  background: #fef3c7;
+  border: 1px solid #f59e0b;
+  padding: 12px;
+  border-radius: 6px;
+  margin: 12px 0;
+}
+.low {
+  border-color: #f59e0b;
+  background: #fffbeb;
+}
+.hint {
+  font-size: 12px;
+  color: #b45309;
+}
+.success {
+  color: #16a34a;
+}

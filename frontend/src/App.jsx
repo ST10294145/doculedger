@@ -2,7 +2,9 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
+import Upload from './pages/Upload';
 
+// Sends logged-out visitors to the login page
 function Protected({ children }) {
   const { user, loading } = useAuth();
   if (loading) return <p>Loading...</p>;
@@ -19,6 +21,14 @@ export default function App() {
         element={
           <Protected>
             <Dashboard />
+          </Protected>
+        }
+      />
+      <Route
+        path="/upload"
+        element={
+          <Protected>
+            <Upload />
           </Protected>
         }
       />
