@@ -3,6 +3,8 @@ import { useAuth } from './AuthContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Upload from './pages/Upload';
+import Documents from './pages/Documents';
+import DocumentDetail from './pages/DocumentDetail';
 
 // Sends logged-out visitors to the login page
 function Protected({ children }) {
@@ -16,22 +18,10 @@ export default function App() {
   return (
     <Routes>
       <Route path="/login" element={<Login />} />
-      <Route
-        path="/"
-        element={
-          <Protected>
-            <Dashboard />
-          </Protected>
-        }
-      />
-      <Route
-        path="/upload"
-        element={
-          <Protected>
-            <Upload />
-          </Protected>
-        }
-      />
+      <Route path="/" element={<Protected><Dashboard /></Protected>} />
+      <Route path="/upload" element={<Protected><Upload /></Protected>} />
+      <Route path="/documents" element={<Protected><Documents /></Protected>} />
+      <Route path="/documents/:id" element={<Protected><DocumentDetail /></Protected>} />
     </Routes>
   );
 }

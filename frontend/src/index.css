@@ -1,95 +1,144 @@
+/* ---------- Base: black background, white text ---------- */
+:root {
+  color-scheme: dark; /* makes date pickers, dropdowns and scrollbars dark too */
+}
+
 body {
   margin: 0;
-  font-family: Arial, sans-serif;
-  background: #f3f4f6;
-  color: #1f2937;
+  background: #000;
+  color: #fff;
+  font-family: system-ui, -apple-system, 'Segoe UI', sans-serif;
+  line-height: 1.5;
 }
-.login-page {
-  min-height: 100vh;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-.card {
-  background: white;
-  padding: 24px;
-  border-radius: 8px;
-  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
-  min-width: 300px;
-}
-.page {
-  max-width: 900px;
-  margin: 0 auto;
-  padding: 16px;
-}
+
+h1, h2, h3 { margin: 0 0 12px; color: #fff; }
+p { margin: 8px 0; }
+
+a { color: #fff; text-decoration: underline; }
+
+/* ---------- Page layout ---------- */
+.page { max-width: 1000px; margin: 0 auto; padding: 16px; }
+
 .topbar {
   display: flex;
   justify-content: space-between;
   align-items: center;
+  padding: 12px 0;
   margin-bottom: 16px;
+  border-bottom: 1px solid #2a2a2a;
 }
-label {
-  display: block;
-  margin: 12px 0 4px;
-  font-size: 14px;
-}
-input {
-  width: 100%;
-  padding: 8px;
-  box-sizing: border-box;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-}
-button {
-  margin-top: 16px;
-  padding: 8px 16px;
-  background: #2563eb;
-  color: white;
-  border: none;
-  border-radius: 4px;
-  cursor: pointer;
-}
-.topbar button {
-  margin: 0 0 0 12px;
-}
-.muted {
-  color: #6b7280;
-}
-.error {
-  color: #dc2626;
+.topbar button { margin-left: 12px; }
+.nav { display: inline-flex; align-items: center; gap: 16px; }
+
+.card {
+  background: #0d0d0d;
+  border: 1px solid #2a2a2a;
+  border-radius: 10px;
+  padding: 16px;
+  margin-bottom: 16px;
+  overflow-x: auto; /* wide tables scroll on small screens */
 }
 
-a {
-  color: #2563eb;
-}
-select {
-  width: 100%;
-  padding: 8px;
-  border: 1px solid #d1d5db;
-  border-radius: 4px;
-}
-.row {
-  display: flex;
-  gap: 8px;
-}
-.secondary {
-  background: #6b7280;
-}
-.warn {
-  background: #fef3c7;
-  border: 1px solid #f59e0b;
-  padding: 12px;
+.row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; margin: 10px 0; }
+
+/* ---------- Buttons: green with black text ---------- */
+button {
+  background: #22c55e;
+  color: #000;
+  border: none;
   border-radius: 6px;
-  margin: 12px 0;
+  padding: 8px 16px;
+  font-weight: 600;
+  font-size: 14px;
+  cursor: pointer;
 }
-.low {
-  border-color: #f59e0b;
-  background: #fffbeb;
+button:hover { background: #4ade80; }
+button:disabled { opacity: 0.5; cursor: not-allowed; }
+button.secondary { background: #86efac; } /* lighter green for the less important button */
+
+/* ---------- Form fields ---------- */
+input, textarea, select {
+  background: #111;
+  color: #fff;
+  border: 1px solid #444;
+  border-radius: 6px;
+  padding: 8px 10px;
+  font-size: 14px;
+  font-family: inherit;
+  box-sizing: border-box;
 }
-.hint {
-  font-size: 12px;
-  color: #b45309;
+input, textarea { width: 100%; margin: 6px 0; }
+label { display: block; margin-top: 10px; }
+
+/* ---------- Small text and message boxes ---------- */
+.muted, .hint { color: #fff; opacity: 0.7; font-size: 14px; }
+
+.warn {
+  background: #422006;
+  border: 1px solid #f59e0b;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 10px 0;
 }
 .success {
-  color: #16a34a;
+  background: #052e16;
+  border: 1px solid #22c55e;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 10px 0;
 }
+.msg-error {
+  background: #450a0a;
+  border: 1px solid #ef4444;
+  border-radius: 8px;
+  padding: 10px 14px;
+  margin: 10px 0;
+}
+
+/* Low-confidence AI fields on the review form */
+.low { outline: 2px solid #f59e0b; border-radius: 6px; }
+input.low { background: #422006; }
+
+/* ---------- Documents table and status badges ---------- */
+table.docs { width: 100%; border-collapse: collapse; }
+table.docs th, table.docs td {
+  text-align: left;
+  padding: 10px 8px;
+  border-bottom: 1px solid #2a2a2a;
+}
+
+.badge {
+  display: inline-block;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 600;
+  color: #fff;
+}
+.badge.Draft { background: #374151; }
+.badge.Pending { background: #92400e; }
+.badge.Approved { background: #065f46; }
+.badge.Rejected { background: #991b1b; }
+
+/* ---------- Approval progress steps ---------- */
+.steps { display: flex; gap: 8px; margin: 12px 0; }
+.step {
+  flex: 1;
+  padding: 10px;
+  border-radius: 8px;
+  background: #1f2937;
+  color: #fff;
+  text-align: center;
+  font-size: 14px;
+}
+.step.done { background: #065f46; }
+.step.current { background: #92400e; font-weight: 600; }
+.step.rejected { background: #991b1b; font-weight: 600; }
+
+/* ---------- Document detail page ---------- */
+.detail-grid { display: grid; grid-template-columns: 160px 1fr; gap: 6px 12px; }
+.audit { list-style: none; padding: 0; margin: 0; }
+.audit li { padding: 8px 0; border-bottom: 1px solid #2a2a2a; }
+
+.preview { width: 100%; height: 600px; border: 1px solid #2a2a2a; border-radius: 8px; background: #fff; }
+img.preview { height: auto; max-height: 600px; object-fit: contain; }

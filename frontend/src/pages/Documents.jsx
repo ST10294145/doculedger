@@ -1,0 +1,88 @@
+import { useEffect, useState } from 'react';
+import { Link } from 'react-router-dom';
+import Layout from '../components/Layout';
+import { money } from '../format';
+
+// Who a Pending document is waiting for, by stage
+const STAGE_NAMES = { 1: 'Reviewer', 2: 'Manager', 3: 'Finance or Admin' };
+
+export default function Documents() {
+  const [docs, setDocs] = useState([]);
+  const [status, setStatus] = useState('All');
+  const [error, setError] = useState('');
+  const [loading, setLoading] = useState(true);
+
+  // Load the list once when the page opens
+  useEffect(() => {
+    fetch('/api/documents')
+      .then(async (res) => {
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Could not load documents');
+        setDocs(data);
+      })
+      .catch((err) => setError(err.message))
+      .finally(() => setLoading(false));
+  }, []);
+
+  // The status filter works on the list we already loaded
+  const shown = status === 'All' ? docs : docs.filter((d) => d.status === status);
+
+  return (
+    <Layout>
+      <div className="card">
+        <div className="row">
+          <h2>Documents</h2>
+          <select value={status} onChange={(e) => setStatus(e.target.value)}>
+            <option>All</option>
+            <option>Draft</option>
+            <option>Pending</option>
+            <option>Approved</option>
+            <option>Rejected</option>
+          </select>
+        </div>
+
+        {loading && <p>Loading...</p>}
+        {error && <p className="msg-error">{error}</p>}
+        {!loading && !error && shown.length === 0 && <p className="hint">No documents found.</p>}
+
+        {shown.length > 0 && (
+          <table className="docs">
+            <thead>
+              <tr>
+                <th>#</th>
+                <th>Type</th>
+                <th>Vendor</th>
+                <th>Invoice no.</th>
+                <th>Date</th>
+                <th>Amount</th>
+                <th>Status</th>
+                <th>Uploaded by</th>
+              </tr>
+            </thead>
+            <tbody>
+              {shown.map((d) => (
+                <tr key={d.id}>
+                  <td>
+                    <Link to={`/documents/${d.id}`}>#{d.id}</Link>
+                  </td>
+                  <td>{d.doc_type === 'credit_note' ? 'Credit note' : 'Invoice'}</td>
+                  <td>{d.vendor}</td>
+                  <td>{d.invoice_number}</td>
+                  <td>{d.invoice_date}</td>
+                  <td>{money(d.amount)}</td>
+                  <td>
+                    <span className={`badge ${d.status}`}>{d.status}</span>
+                    {d.status === 'Pending' && (
+                      <div className="hint">Waiting for {STAGE_NAMES[d.current_stage]}</div>
+                    )}
+                  </td>
+                  <td>{d.uploaded_by_name}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        )}
+      </div>
+    </Layout>
+  );
+}

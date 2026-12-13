@@ -58,10 +58,14 @@ async function checkCanAct(doc, user) {
   if (!allowed.includes(user.role)) {
     return { ok: false, reason: `Waiting for ${allowed.join(' or ')}` };
   }
-  // Separation of duties: no one may approve two stages of the same document
+  // Only count approvals made since the last submit or resubmit
   const before = await pool.query(
     `select 1 from audit_log
-     where document_id = $1 and user_id = $2 and action = 'approved' limit 1`,
+     where document_id = $1 and user_id = $2 and action = 'approved'
+       and id > coalesce((select max(id) from audit_log
+                          where document_id = $1
+                          and action in ('submitted', 'resubmitted')), 0)
+     limit 1`,
     [doc.id, user.id]
   );
   if (before.rows.length > 0) {
