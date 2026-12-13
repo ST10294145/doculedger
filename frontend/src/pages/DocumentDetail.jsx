@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Link, useParams } from 'react-router-dom';
+import { Link, useNavigate, useParams } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { money, dateTime } from '../format';
 
@@ -30,6 +30,7 @@ function stepClass(doc, stage) {
 
 export default function DocumentDetail() {
   const { id } = useParams();
+  const navigate = useNavigate();
   const [data, setData] = useState(null);
   const [loadError, setLoadError] = useState('');
   const [actionError, setActionError] = useState('');
@@ -121,6 +122,11 @@ export default function DocumentDetail() {
 
         {doc.status === 'Rejected' && (
           <p className="msg-error">Rejected: {doc.rejection_reason}</p>
+        )}
+                {data.canEdit && (
+          <button onClick={() => navigate(`/documents/${doc.id}/edit`)}>
+            {doc.status === 'Rejected' ? 'Fix and resubmit' : 'Edit and submit'}
+          </button>
         )}
 
         {duplicates.length > 0 && (

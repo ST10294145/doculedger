@@ -88,7 +88,7 @@ label { display: block; margin-top: 10px; }
   padding: 10px 14px;
   margin: 10px 0;
 }
-.msg-error {
+.msg-error, .error {
   background: #450a0a;
   border: 1px solid #ef4444;
   border-radius: 8px;
