@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Link } from 'react-router-dom';
+import { Link, useNavigate } from 'react-router-dom';
 import Layout from '../components/Layout';
 import { money } from '../format';
 
@@ -11,6 +11,7 @@ export default function Documents() {
   const [status, setStatus] = useState('All');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const navigate = useNavigate();
 
   // Load the list once when the page opens
   useEffect(() => {
@@ -61,9 +62,17 @@ export default function Documents() {
             </thead>
             <tbody>
               {shown.map((d) => (
-                <tr key={d.id}>
+                // Clicking anywhere on the row opens the document
+                <tr
+                  key={d.id}
+                  className="clickable"
+                  onClick={() => navigate(`/documents/${d.id}`)}
+                >
                   <td>
-                    <Link to={`/documents/${d.id}`}>#{d.id}</Link>
+                    {/* stopPropagation stops the row and the link both firing */}
+                    <Link to={`/documents/${d.id}`} onClick={(e) => e.stopPropagation()}>
+                      #{d.id}
+                    </Link>
                   </td>
                   <td>{d.doc_type === 'credit_note' ? 'Credit note' : 'Invoice'}</td>
                   <td>{d.vendor}</td>
