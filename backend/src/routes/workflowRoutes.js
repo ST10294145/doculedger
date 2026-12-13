@@ -6,10 +6,10 @@ import { findDuplicates } from './documentRoutes.js';
 
 const router = Router();
 
-// Which roles may act at each approval stage
+// Which roles may act at each approval stage (Admin can act at any stage)
 const STAGE_ROLES = {
-  1: ['Reviewer'],
-  2: ['Manager'],
+  1: ['Reviewer', 'Admin'],
+  2: ['Manager', 'Admin'],
   3: ['Finance', 'Admin'],
 };
 
@@ -49,6 +49,12 @@ async function loadDoc(req, res) {
   return doc;
 }
 
+// Admin can delete anything. The uploader can delete their own Draft or Rejected document.
+function canDelete(doc, user) {
+  if (user.role === 'Admin') return true;
+  return doc.uploaded_by === user.id && ['Draft', 'Rejected'].includes(doc.status);
+}
+
 // Can this user approve or reject this document right now?
 async function checkCanAct(doc, user) {
   if (doc.status !== 'Pending') {
@@ -68,7 +74,8 @@ async function checkCanAct(doc, user) {
      limit 1`,
     [doc.id, user.id]
   );
-  if (before.rows.length > 0) {
+  // Admin is exempt: Admin has full control and may approve every stage
+  if (user.role !== 'Admin' && before.rows.length > 0) {
     return { ok: false, reason: 'You already approved this document at another stage' };
   }
   return { ok: true };
@@ -112,6 +119,7 @@ router.get('/:id', requireAuth, async (req, res) => {
     canAct: check.ok,
     canActReason: check.reason || null,
     canEdit,
+    canDelete: canDelete(doc, req.user),
   });
 });
 
@@ -212,6 +220,31 @@ router.post('/:id/reject', requireAuth, requireRole(...APPROVER_ROLES), async (r
     'insert into notifications (user_id, document_id, message) values ($1, $2, $3)',
     [doc.uploaded_by, doc.id, `Document #${doc.id} was rejected: ${reason}`]
   );
+  res.json({ ok: true });
+});
+
+// Delete a document and everything linked to it, in one safe step
+router.delete('/:id', requireAuth, async (req, res) => {
+  const doc = await loadDoc(req, res);
+  if (!doc) return;
+  if (!canDelete(doc, req.user)) {
+    return res.status(403).json({ error: 'You do not have permission to delete this document' });
+  }
+
+  const client = await pool.connect();
+  try {
+    await client.query('begin');
+    await client.query('delete from notifications where document_id = $1', [doc.id]);
+    await client.query('delete from audit_log where document_id = $1', [doc.id]);
+    await client.query('delete from documents where id = $1', [doc.id]);
+    await client.query('commit');
+  } catch (err) {
+    await client.query('rollback'); // undo everything if any step failed
+    throw err;
+  } finally {
+    client.release();
+  }
+  console.log(`Document ${doc.id} deleted by user ${req.user.id}`);
   res.json({ ok: true });
 });
 

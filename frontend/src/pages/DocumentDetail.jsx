@@ -6,7 +6,7 @@ import { money, dateTime } from '../format';
 const STEPS = [
   { stage: 1, label: 'Reviewer' },
   { stage: 2, label: 'Manager' },
-  { stage: 3, label: 'Finance or Admin' },
+  { stage: 3, label: 'Finance' },
 ];
 
 // Plain-English text for each audit log action
@@ -37,6 +37,7 @@ export default function DocumentDetail() {
   const [comment, setComment] = useState('');
   const [reason, setReason] = useState('');
   const [rejecting, setRejecting] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
   const [busy, setBusy] = useState(false);
 
   // Loads the document, its audit trail and what this user may do
@@ -75,6 +76,22 @@ export default function DocumentDetail() {
     } catch (err) {
       setActionError(err.message);
     } finally {
+      setBusy(false);
+    }
+  }
+
+  // Deletes the document, then goes back to the list
+  async function removeDocument() {
+    setBusy(true);
+    setActionError('');
+    try {
+      const res = await fetch(`/api/documents/${id}`, { method: 'DELETE' });
+      const result = await res.json().catch(() => ({}));
+      if (!res.ok) throw new Error(result.error || 'Could not delete this document');
+      navigate('/documents');
+    } catch (err) {
+      setActionError(err.message);
+      setConfirmDelete(false);
       setBusy(false);
     }
   }
@@ -122,11 +139,6 @@ export default function DocumentDetail() {
 
         {doc.status === 'Rejected' && (
           <p className="msg-error">Rejected: {doc.rejection_reason}</p>
-        )}
-                {data.canEdit && (
-          <button onClick={() => navigate(`/documents/${doc.id}/edit`)}>
-            {doc.status === 'Rejected' ? 'Fix and resubmit' : 'Edit and submit'}
-          </button>
         )}
 
         {duplicates.length > 0 && (
@@ -209,6 +221,35 @@ export default function DocumentDetail() {
           </>
         ) : (
           <p className="hint">{canActReason}</p>
+        )}
+
+        {(data.canEdit || data.canDelete) && (
+          <div className="row">
+            {data.canEdit && (
+              <button onClick={() => navigate(`/documents/${doc.id}/edit`)}>
+                {doc.status === 'Rejected' ? 'Fix and resubmit' : 'Edit and submit'}
+              </button>
+            )}
+            {data.canDelete && !confirmDelete && (
+              <button className="secondary" onClick={() => setConfirmDelete(true)}>
+                Delete document
+              </button>
+            )}
+          </div>
+        )}
+
+        {data.canDelete && confirmDelete && (
+          <div className="msg-error">
+            <p>Delete document #{doc.id}? This cannot be undone.</p>
+            <div className="row">
+              <button disabled={busy} onClick={removeDocument}>
+                Yes, delete
+              </button>
+              <button className="secondary" onClick={() => setConfirmDelete(false)}>
+                Cancel
+              </button>
+            </div>
+          </div>
         )}
       </div>
 

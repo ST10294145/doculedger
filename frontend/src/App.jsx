@@ -2,7 +2,6 @@ import { Routes, Route, Navigate } from 'react-router-dom';
 import { useAuth } from './AuthContext';
 import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
-import Upload from './pages/Upload';
 import Documents from './pages/Documents';
 import DocumentDetail from './pages/DocumentDetail';
 import EditDocument from './pages/EditDocument';
@@ -20,10 +19,11 @@ export default function App() {
     <Routes>
       <Route path="/login" element={<Login />} />
       <Route path="/" element={<Protected><Dashboard /></Protected>} />
-      <Route path="/upload" element={<Protected><Upload /></Protected>} />
       <Route path="/documents" element={<Protected><Documents /></Protected>} />
       <Route path="/documents/:id" element={<Protected><DocumentDetail /></Protected>} />
       <Route path="/documents/:id/edit" element={<Protected><EditDocument /></Protected>} />
+      {/* Old address: uploading now lives on the Documents page */}
+      <Route path="/upload" element={<Navigate to="/documents" replace />} />
     </Routes>
   );
 }

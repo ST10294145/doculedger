@@ -1,10 +1,10 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import Layout from '../components/Layout';
-import ReviewForm from '../components/ReviewForm';
+import ReviewForm from './ReviewForm';
 import { api } from '../api';
 
-export default function Upload() {
+// The upload box and review form. "onChange" tells the page to refresh its list.
+export default function UploadPanel({ onChange }) {
   const [file, setFile] = useState(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
@@ -37,6 +37,7 @@ export default function Upload() {
         vat_amount: d.vat_amount ?? '',
         amount: d.amount ?? '',
       });
+      onChange(); // the new Draft now shows in the list
     } catch (err) {
       setError(err.message);
     }
@@ -60,6 +61,7 @@ export default function Upload() {
     try {
       await save();
       setMessage('Saved');
+      onChange();
     } catch (err) {
       setError(err.message);
     }
@@ -73,6 +75,7 @@ export default function Upload() {
       await save();
       await api(`/api/documents/${doc.id}/submit`, { method: 'POST' });
       setSubmitted(true);
+      onChange();
     } catch (err) {
       setError(err.message);
     }
@@ -89,54 +92,58 @@ export default function Upload() {
     setError('');
   }
 
+  if (submitted) {
+    return (
+      <div className="card">
+        <h2>Submitted for approval</h2>
+        <p className="success">Document #{doc.id} is now waiting for a Reviewer.</p>
+        <div className="row">
+          <button onClick={reset}>Upload another</button>
+          <Link to={`/documents/${doc.id}`}>View document</Link>
+        </div>
+      </div>
+    );
+  }
+
+  if (!doc) {
+    return (
+      <form className="card" onSubmit={handleUpload}>
+        <h2>Upload a document</h2>
+        <p className="muted">Invoices and credit notes only. PDF, PNG or JPG, max 4 MB.</p>
+        <input
+          type="file"
+          accept=".pdf,.png,.jpg,.jpeg"
+          onChange={(e) => setFile(e.target.files[0])}
+        />
+        {error && <p className="msg-error">{error}</p>}
+        <button type="submit" disabled={busy}>
+          {busy ? 'Reading document...' : 'Upload and extract'}
+        </button>
+      </form>
+    );
+  }
+
   return (
-    <Layout>
-      {submitted ? (
-        <div className="card">
-          <h2>Submitted for approval</h2>
-          <p className="success">Document #{doc.id} is now waiting for a Reviewer.</p>
-          <div className="row">
-            <button onClick={reset}>Upload another</button>
-            <Link to={`/documents/${doc.id}`}>View document</Link>
-          </div>
-        </div>
-      ) : !doc ? (
-        <form className="card" onSubmit={handleUpload}>
-          <h2>Upload a document</h2>
-          <p className="muted">Invoices and credit notes only. PDF, PNG or JPG, max 4 MB.</p>
-          <input
-            type="file"
-            accept=".pdf,.png,.jpg,.jpeg"
-            onChange={(e) => setFile(e.target.files[0])}
-          />
-          {error && <p className="msg-error">{error}</p>}
-          <button type="submit" disabled={busy}>
-            {busy ? 'Reading document...' : 'Upload and extract'}
-          </button>
-        </form>
-      ) : (
-        <div className="card">
-          <h2>Review the extracted details</h2>
-          <p className="muted">
-            File: {doc.file_name}. Check every field and correct anything wrong. Highlighted
-            fields are ones the AI was unsure about.
-          </p>
+    <div className="card">
+      <h2>Review the extracted details</h2>
+      <p className="muted">
+        File: {doc.file_name}. Check every field and correct anything wrong. Highlighted
+        fields are ones the AI was unsure about.
+      </p>
 
-          <ReviewForm
-            form={form}
-            setForm={setForm}
-            aiConfidence={doc.ai_confidence}
-            duplicates={duplicates}
-          />
+      <ReviewForm
+        form={form}
+        setForm={setForm}
+        aiConfidence={doc.ai_confidence}
+        duplicates={duplicates}
+      />
 
-          {error && <p className="msg-error">{error}</p>}
-          {message && <p className="success">{message}</p>}
-          <div className="row">
-            <button className="secondary" onClick={handleSave}>Save changes</button>
-            <button onClick={handleSubmit}>Submit for approval</button>
-          </div>
-        </div>
-      )}
-    </Layout>
+      {error && <p className="msg-error">{error}</p>}
+      {message && <p className="success">{message}</p>}
+      <div className="row">
+        <button className="secondary" onClick={handleSave}>Save changes</button>
+        <button onClick={handleSubmit}>Submit for approval</button>
+      </div>
+    </div>
   );
 }

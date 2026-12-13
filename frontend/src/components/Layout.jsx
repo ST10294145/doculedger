@@ -10,8 +10,6 @@ export default function Layout({ children }) {
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
 
-  // This only hides the link. The server also blocks Viewers from uploading.
-  const canUpload = user.role !== 'Viewer';
   const unread = items.filter((n) => !n.is_read).length;
 
   const loadNotifications = useCallback(async () => {
@@ -50,7 +48,6 @@ export default function Layout({ children }) {
           <strong>DocuLedger</strong>
           <Link to="/">Home</Link>
           <Link to="/documents">Documents</Link>
-          {canUpload && <Link to="/upload">Upload</Link>}
         </div>
         <div>
           <div className="notif-wrap">

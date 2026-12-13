@@ -19,8 +19,9 @@ const upload = multer({
 // Only these real file types are accepted
 const ALLOWED = ['application/pdf', 'image/png', 'image/jpeg'];
 
-// The four roles that may upload and edit their own documents
-const UPLOAD_ROLES = ['Admin', 'Reviewer', 'Manager', 'Finance'];
+// Only Admin and Viewer may upload. Approvers (Reviewer, Manager, Finance) never upload,
+// so nobody can approve a document they submitted themselves.
+const UPLOAD_ROLES = ['Admin', 'Viewer'];
 
 // "inv - 001" and "INV-001" both become "INV001", so formatting differences still match
 export function normalizeInvoiceNumber(value) {
@@ -64,7 +65,7 @@ function handleUpload(req, res, next) {
   });
 }
 
-// Upload: only Admin, Reviewer, Manager and Finance. A Viewer gets a 403.
+// Upload: only Admin and Viewer. Reviewer, Manager and Finance get a 403.
 router.post(
   '/upload',
   requireAuth,

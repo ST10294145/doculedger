@@ -1,35 +1,49 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
+import { useAuth } from '../AuthContext';
 import Layout from '../components/Layout';
+import UploadPanel from '../components/UploadPanel';
 import { money } from '../format';
 
-// Who a Pending document is waiting for, by stage
-const STAGE_NAMES = { 1: 'Reviewer', 2: 'Manager', 3: 'Finance or Admin' };
+// Who a Pending document is waiting for, by stage (Admin can act at any stage)
+const STAGE_NAMES = { 1: 'Reviewer', 2: 'Manager', 3: 'Finance' };
 
 export default function Documents() {
+  const { user } = useAuth();
   const [docs, setDocs] = useState([]);
   const [status, setStatus] = useState('All');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
   const navigate = useNavigate();
 
-  // Load the list once when the page opens
-  useEffect(() => {
-    fetch('/api/documents')
-      .then(async (res) => {
-        const data = await res.json();
-        if (!res.ok) throw new Error(data.error || 'Could not load documents');
-        setDocs(data);
-      })
-      .catch((err) => setError(err.message))
-      .finally(() => setLoading(false));
+  // Only Admin and Viewer see the upload box. The server enforces this too.
+  const canUpload = ['Admin', 'Viewer'].includes(user.role);
+
+  // Loads the list. The upload box calls this again when something changes.
+  const loadDocs = useCallback(async () => {
+    try {
+      const res = await fetch('/api/documents');
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not load documents');
+      setDocs(data);
+      setError('');
+    } catch (err) {
+      setError(err.message);
+    }
+    setLoading(false);
   }, []);
+
+  useEffect(() => {
+    loadDocs();
+  }, [loadDocs]);
 
   // The status filter works on the list we already loaded
   const shown = status === 'All' ? docs : docs.filter((d) => d.status === status);
 
   return (
     <Layout>
+      {canUpload && <UploadPanel onChange={loadDocs} />}
+
       <div className="card">
         <div className="row">
           <h2>Documents</h2>
