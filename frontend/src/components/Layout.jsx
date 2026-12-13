@@ -48,6 +48,7 @@ export default function Layout({ children }) {
           <strong>DocuLedger</strong>
           <Link to="/">Home</Link>
           <Link to="/documents">Documents</Link>
+          <Link to="/reports">Reports</Link>
         </div>
         <div>
           <div className="notif-wrap">
