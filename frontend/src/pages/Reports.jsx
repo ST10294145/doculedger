@@ -14,6 +14,15 @@ const TABS = [
 // "All" statuses and "All types" are the starting point, so nothing is hidden
 const EMPTY = { from: '', to: '', vendor: '', type: '', status: 'All', minAmount: '', maxAmount: '' };
 
+// Turns the filter boxes into "?from=...&status=..." and leaves out the empty ones
+function toParams(filters) {
+  const params = new URLSearchParams();
+  Object.entries(filters).forEach(([key, value]) => {
+    if (value !== '') params.set(key, value);
+  });
+  return params;
+}
+
 // Shows one table cell in the right format
 function formatCell(value, type) {
   if (value == null) return '';
@@ -33,13 +42,9 @@ export default function Reports() {
   // The short wait means it does not search on every single key press.
   useEffect(() => {
     let cancelled = false; // ignore answers that arrive after we moved on
-    const params = new URLSearchParams();
-    Object.entries(filters).forEach(([key, value]) => {
-      if (value !== '') params.set(key, value);
-    });
     setLoading(true);
     const timer = setTimeout(() => {
-      api(`/api/reports/${type}?${params}`)
+      api(`/api/reports/${type}?${toParams(filters)}`)
         .then((data) => {
           if (!cancelled) {
             setReport(data);
@@ -66,6 +71,13 @@ export default function Reports() {
   function chooseTab(newType) {
     setReport(null); // clear the old table so tabs never show each other's data
     setType(newType);
+  }
+
+  // Downloads the report on screen as a file, using the same filters
+  function download(format) {
+    const params = toParams(filters);
+    params.set('format', format);
+    window.location.href = `/api/reports/${type}/export?${params}`;
   }
 
   return (
@@ -139,6 +151,8 @@ export default function Reports() {
           <button className="secondary" onClick={() => setFilters(EMPTY)}>
             Clear filters
           </button>
+          <button onClick={() => download('pdf')}>Download PDF</button>
+          <button onClick={() => download('xlsx')}>Download Excel</button>
         </div>
       </div>
 
