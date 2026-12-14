@@ -105,6 +105,15 @@ router.post(
       return res.status(422).json({ error: 'This does not look like an invoice or credit note' });
     }
 
+        // Only rand is supported, because every total is in rand. Other currencies are refused.
+    const RAND = ['ZAR', 'R', 'RAND', 'RANDS'];
+    const currency = (d.currency || 'ZAR').trim().toUpperCase();
+    if (!RAND.includes(currency)) {
+      return res.status(422).json({
+        error: `This document is in ${currency}. DocuLedger only supports rand (ZAR) invoices.`,
+      });
+    }
+
     // Credit notes are stored as negative amounts so they reduce every total
     const docType = d.doc_type || 'invoice';
     const sign = docType === 'credit_note' ? -1 : 1;

@@ -14,6 +14,7 @@ const PROMPT = `You are reading a document. Reply with JSON only, no other text,
   "invoice_date": "YYYY-MM-DD",
   "vat_amount": the VAT or tax amount as a positive number,
   "total_amount": the total including VAT as a positive number,
+  "currency": the 3-letter currency code shown on the document, like "ZAR" for rand (R) or "USD" for US dollars ($),
   "confidence": { "vendor": 0-1, "invoice_number": 0-1, "invoice_date": 0-1, "vat_amount": 0-1, "total_amount": 0-1 }
 }
 Use null for anything you cannot find. Numbers have no currency symbols or spaces.
@@ -28,6 +29,7 @@ const resultSchema = z.object({
   invoice_date: z.string().nullable().optional(),
   vat_amount: z.number().nullable().optional(),
   total_amount: z.number().nullable().optional(),
+  currency: z.string().nullable().optional(),
   confidence: z.record(z.string(), z.number()).optional(),
 });
 
