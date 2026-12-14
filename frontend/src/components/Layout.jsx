@@ -5,7 +5,7 @@ import { dateTime } from '../format';
 
 // The top bar (with the notification bell) and wrapper shared by every page
 export default function Layout({ children }) {
-  const { user, logout } = useAuth();
+  const { logout } = useAuth();
   const navigate = useNavigate();
   const [items, setItems] = useState([]);
   const [open, setOpen] = useState(false);
@@ -74,9 +74,6 @@ export default function Layout({ children }) {
               </div>
             )}
           </div>
-          <span className="muted">
-            {user.name} ({user.role})
-          </span>
           <button onClick={logout}>Log out</button>
         </div>
       </div>
