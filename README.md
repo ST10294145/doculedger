@@ -7,9 +7,9 @@ A secure web app for managing supplier invoices and credit notes. Staff upload a
 The site runs on a free Render plan, so if nobody has used it for 15 minutes the first page load takes about a minute to wake up.
 
 <a id="video-demonstration"></a>
-# 🎥 Video Demonstration
+## 🎥 Video Demonstration
 
-<a href="https://youtu.be/yzIARk7yKy4?si=OVvOj5A-ViywJMOM"_blank">
+<a href="https://youtu.be/yzIARk7yKy4?si=OVvOj5A-ViywJMOM" target="_blank">
   <img src="https://img.shields.io/badge/Watch%20Demo%20Video-FF0000?style=for-the-badge&logo=youtube&logoColor=white&labelColor=FF0000" alt="Watch Demo Video" />
 </a>
 
