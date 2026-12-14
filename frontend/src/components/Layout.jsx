@@ -49,6 +49,7 @@ export default function Layout({ children }) {
           <Link to="/">Home</Link>
           <Link to="/documents">Documents</Link>
           <Link to="/reports">Reports</Link>
+          <Link to="/insights">AI Insights</Link>
         </div>
         <div>
           <div className="notif-wrap">

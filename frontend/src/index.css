@@ -165,7 +165,80 @@ table.docs tr.clickable:hover td { background: #161616; }
 .notif-item { padding: 8px; border-bottom: 1px solid #2a2a2a; cursor: pointer; }
 .notif-item.unread { font-weight: 600; border-left: 3px solid #22c55e; }
 
-/* ---------- Reports ---------- */
+/* Reports */
 .filters { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 0 12px; }
 table.docs .num { text-align: right; }
 table.docs tfoot td { font-weight: 700; border-top: 2px solid #444; border-bottom: none; }
+
+/* Home blocks, charts, insights, tabs (added at the very bottom) */
+
+/* Let the top bar wrap on small screens */
+.topbar { flex-wrap: wrap; gap: 8px; }
+.nav { flex-wrap: wrap; }
+
+/* Refresh button on the right side of the page title, wrapping on small screens */
+.page-head { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 14px; }
+.page-head h3 { margin: 0; }
+
+/* The number blocks on the Home page */
+.stats { display: grid; grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); gap: 12px; margin-bottom: 16px; }
+.stat { background: #0d0d0d; border: 1px solid #2a2a2a; border-radius: 12px; padding: 16px; }
+.stat .label { color: #a3a3a3; font-size: 13px; }
+.stat .value { font-size: 26px; font-weight: 700; margin: 6px 0; }
+.stat .value.good { color: #22c55e; }
+.stat .value.amber { color: #f59e0b; }
+.stat .value.bad { color: #ef4444; }
+.stat a { font-size: 13px; }
+
+/* Two cards side by side, stacking on narrow screens */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px; margin-bottom: 16px; }
+.grid-2 > .card { margin: 0; }
+
+/* Upright bar chart */
+.bars { display: flex; gap: 12px; align-items: flex-end; }
+.bar-col { flex: 1; min-width: 0; text-align: center; }
+.bar-value { font-size: 12px; color: #d4d4d4; margin-bottom: 4px; white-space: nowrap; }
+.bar-track { height: 150px; display: flex; align-items: flex-end; background: #141414; border-radius: 6px; overflow: hidden; }
+.bar-fill { width: 100%; min-height: 2px; border-radius: 6px 6px 0 0; }
+.bar-label { font-size: 12px; color: #a3a3a3; margin-top: 6px; }
+
+/* Sideways bars */
+.hbar { margin-bottom: 12px; }
+.hbar-head { display: flex; justify-content: space-between; gap: 12px; font-size: 14px; margin-bottom: 4px; }
+.hbar-track { height: 10px; background: #1a1a1a; border-radius: 6px; overflow: hidden; }
+.hbar-fill { height: 100%; background: #22c55e; border-radius: 6px; }
+
+/* Ring chart */
+.donut { display: flex; align-items: center; gap: 20px; flex-wrap: wrap; }
+.donut-total { fill: #fff; font-size: 20px; font-weight: 700; }
+.donut-sub { fill: #a3a3a3; font-size: 7px; }
+.legend { list-style: none; padding: 0; margin: 0; }
+.legend li { display: flex; align-items: center; gap: 8px; margin: 6px 0; font-size: 14px; }
+.dot { width: 10px; height: 10px; border-radius: 50%; display: inline-block; }
+
+/* AI insight blocks */
+.insight-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; }
+.insight-block { background: #141414; border: 1px solid #2a2a2a; border-radius: 10px; padding: 14px; }
+.insight-block h4 { margin: 0 0 8px; color: #22c55e; }
+.insight-block ul { margin: 0; padding-left: 18px; }
+.insight-block li { margin-bottom: 8px; line-height: 1.4; }
+
+/* Report tabs (used in stage 2) */
+.tabs { display: flex; gap: 6px; flex-wrap: wrap; border-bottom: 1px solid #2a2a2a; margin-bottom: 16px; }
+.tab { background: transparent; color: #a3a3a3; border: none; border-bottom: 2px solid transparent; border-radius: 0; padding: 10px 14px; font-weight: 600; }
+.tab:hover { background: #1a1a1a; color: #fff; }
+.tab.active { color: #fff; border-bottom-color: #22c55e; }
+
+/* Wide tables scroll sideways inside their card (helps on phones) */
+.table-scroll { overflow-x: auto; }
+
+/* More room between the filter boxes and the Clear filters button */
+.filters { margin-bottom: 18px; }
+
+/* More breathing room in the AI insights card */
+.page-head { margin-bottom: 22px; }
+.insight-grid { gap: 20px; }
+.insight-block { padding: 20px 22px; }
+.insight-block h4 { margin-bottom: 12px; }
+.insight-block li { margin-bottom: 12px; line-height: 1.5; }
+.insight-grid + .hint { margin-top: 18px; }

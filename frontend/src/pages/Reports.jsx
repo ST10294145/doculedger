@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import Layout from '../components/Layout';
+import { BarChart, HBars, Donut, statusItems } from '../components/Charts';
 import { api } from '../api';
 import { money } from '../format';
 
@@ -31,12 +32,38 @@ function formatCell(value, type) {
   return value;
 }
 
-// The three lists of AI findings
-const INSIGHT_GROUPS = [
-  { key: 'trends', title: 'Trends' },
-  { key: 'anomalies', title: 'Anomalies' },
-  { key: 'insights', title: 'Spending insights' },
-];
+// The chart above the table. Each report shows the chart that suits it best.
+function ReportChart({ report }) {
+  const { type, rows } = report;
+  if (rows.length === 0) return null;
+
+  let title;
+  let chart;
+  if (type === 'spend') {
+    title = 'Net spend by month';
+    chart = <BarChart items={rows.map((r) => ({ label: r.month, value: r.net_spend }))} />;
+  } else if (type === 'vat') {
+    title = 'Net VAT by month';
+    chart = <BarChart items={rows.map((r) => ({ label: r.month, value: r.net_vat }))} />;
+  } else if (type === 'vendors') {
+    title = 'Net spend by vendor';
+    chart = <HBars items={rows.slice(0, 8).map((r) => ({ label: r.vendor, value: r.net_spend }))} />;
+  } else if (type === 'status') {
+    title = 'Documents by status';
+    chart = <Donut items={statusItems(rows.map((r) => [r.label, r.documents]))} />;
+  } else {
+    // Document list: count the documents in each status
+    title = 'Documents by status';
+    chart = <Donut items={statusItems(rows.map((r) => [r.status, 1]))} />;
+  }
+
+  return (
+    <div className="card">
+      <h3>{title}</h3>
+      {chart}
+    </div>
+  );
+}
 
 export default function Reports() {
   const [type, setType] = useState('spend');
@@ -44,17 +71,12 @@ export default function Reports() {
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
-  const [insights, setInsights] = useState(null);
-  const [insightsLoading, setInsightsLoading] = useState(false);
-  const [insightsError, setInsightsError] = useState('');
 
   // Re-runs the report whenever the tab or any filter changes.
   // The short wait means it does not search on every single key press.
   useEffect(() => {
     let cancelled = false; // ignore answers that arrive after we moved on
     setLoading(true);
-    setInsights(null); // old AI findings no longer match the table
-    setInsightsError('');
     const timer = setTimeout(() => {
       api(`/api/reports/${type}?${toParams(filters)}`)
         .then((data) => {
@@ -92,28 +114,23 @@ export default function Reports() {
     window.location.href = `/api/reports/${type}/export?${params}`;
   }
 
-  // Asks the AI to comment on the report on screen
-  async function getInsights() {
-    setInsightsLoading(true);
-    setInsightsError('');
-    try {
-      setInsights(await api(`/api/insights/${type}?${toParams(filters)}`));
-    } catch (err) {
-      setInsightsError(err.message);
-    } finally {
-      setInsightsLoading(false);
-    }
-  }
-
   return (
     <Layout>
       <div className="card">
-        <h2>Reports</h2>
-        <div className="row">
+        <div className="page-head">
+          <h2>Reports</h2>
+          <div className="row">
+            <button onClick={() => download('pdf')}>Download PDF</button>
+            <button onClick={() => download('xlsx')}>Download Excel</button>
+          </div>
+        </div>
+        
+
+        <div className="tabs">
           {TABS.map((t) => (
             <button
               key={t.type}
-              className={t.type === type ? '' : 'secondary'}
+              className={t.type === type ? 'tab active' : 'tab'}
               onClick={() => chooseTab(t.type)}
             >
               {t.label}
@@ -172,62 +189,29 @@ export default function Reports() {
             />
           </div>
         </div>
-        <div className="row">
-          <button className="secondary" onClick={() => setFilters(EMPTY)}>
-            Clear filters
-          </button>
-          <button onClick={() => download('pdf')}>Download PDF</button>
-          <button onClick={() => download('xlsx')}>Download Excel</button>
-          <button onClick={getInsights} disabled={insightsLoading}>
-            {insightsLoading ? 'Thinking...' : 'AI insights'}
-          </button>
-        </div>
+        <button className="secondary" onClick={() => setFilters(EMPTY)}>
+          Clear filters
+        </button>
       </div>
 
-      {(insights || insightsError || insightsLoading) && (
+      {error && <p className="msg-error">{error}</p>}
+      {loading && !report && <p>Loading...</p>}
+
+      {report && <ReportChart report={report} />}
+
+      {report && (
         <div className="card">
-          <h3>AI insights</h3>
-          {insightsLoading && <p className="hint">The AI is reading this report...</p>}
-          {insightsError && <p className="msg-error">{insightsError}</p>}
-          {insights && (
-            <>
-              {INSIGHT_GROUPS.map((group) =>
-                insights[group.key].length > 0 ? (
-                  <div key={group.key}>
-                    <h4>{group.title}</h4>
-                    <ul>
-                      {insights[group.key].map((text, i) => (
-                        <li key={i}>{text}</li>
-                      ))}
-                    </ul>
-                  </div>
-                ) : null
-              )}
-              <p className="hint">
-                Written by AI from the table below{insights.model ? ` (${insights.model})` : ''}.
-                Always check the numbers.
-              </p>
-            </>
-          )}
-        </div>
-      )}
+          <h3>{report.title}</h3>
+          <p className="hint">
+            Status: {report.filters.status === 'All' ? 'all submitted documents' : report.filters.status}.
+            Drafts are never included. Credit notes count as negative amounts, so they reduce
+            every total.
+          </p>
 
-      <div className="card">
-        {error && <p className="msg-error">{error}</p>}
-        {loading && !report && <p>Loading...</p>}
-
-        {report && (
-          <>
-            <h3>{report.title}</h3>
-            <p className="hint">
-              Status: {report.filters.status === 'All' ? 'all submitted documents' : report.filters.status}.
-              Drafts are never included. Credit notes count as negative amounts, so they reduce
-              every total.
-            </p>
-
-            {report.rows.length === 0 ? (
-              <p className="hint">No documents match these filters.</p>
-            ) : (
+          {report.rows.length === 0 ? (
+            <p className="hint">No documents match these filters.</p>
+          ) : (
+            <div className="table-scroll">
               <table className="docs">
                 <thead>
                   <tr>
@@ -259,10 +243,10 @@ export default function Reports() {
                   </tr>
                 </tfoot>
               </table>
-            )}
-          </>
-        )}
-      </div>
+            </div>
+          )}
+        </div>
+      )}
     </Layout>
   );
 }

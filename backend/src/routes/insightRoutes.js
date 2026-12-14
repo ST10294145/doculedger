@@ -1,3 +1,4 @@
+import crypto from 'crypto';
 import { Router } from 'express';
 import rateLimit from 'express-rate-limit';
 import { z } from 'zod';
@@ -7,10 +8,11 @@ import { runReport } from './reportRoutes.js';
 
 const router = Router();
 
-// Every call costs a little money, so limit how often one IP can ask
+// Every call costs a little money, so limit how often one IP can ask.
+// The pages ask by themselves now, so the limit is higher than before.
 const limiter = rateLimit({
   windowMs: 60 * 1000,
-  limit: 10,
+  limit: 40,
   message: { error: 'Too many insight requests. Please wait a minute.' },
 });
 
@@ -20,6 +22,28 @@ const insightSchema = z.object({
   anomalies: z.array(z.string()).max(6),
   insights: z.array(z.string()).max(6),
 });
+
+// Saved answers: if the report data has not changed, we reuse the last AI answer
+// instead of paying for a new one. The key is a fingerprint of the exact prompt.
+const cache = new Map();
+const CACHE_MS = 30 * 60 * 1000; // keep answers for 30 minutes
+const CACHE_MAX = 200;
+const inflight = new Map(); // questions the AI is working on right now
+
+function cacheGet(key) {
+  const hit = cache.get(key);
+  if (!hit) return null;
+  if (hit.expires < Date.now()) {
+    cache.delete(key);
+    return null;
+  }
+  return hit.value;
+}
+
+function cacheSet(key, value) {
+  if (cache.size >= CACHE_MAX) cache.delete(cache.keys().next().value); // drop the oldest
+  cache.set(key, { value, expires: Date.now() + CACHE_MS });
+}
 
 // Tries each model (each one already retries when Google is busy) until one answers
 async function askGemini(prompt) {
@@ -84,6 +108,18 @@ function buildFacts(report) {
     };
     const asMoney = (obj) => Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, zar(v)]));
     const byMonth = groupSum((r) => r.invoice_date.slice(0, 7));
+
+    // A ready-made sentence about credit notes, so the AI only has to copy it
+    const credits = rows.filter((r) => r.kind === 'Credit note');
+    const creditTotal = round2(credits.reduce((sum, r) => sum + r.amount, 0));
+    const creditStatus = {};
+    for (const r of credits) creditStatus[r.status] = (creditStatus[r.status] || 0) + 1;
+    const creditNotes =
+      credits.length === 0
+        ? 'There are no credit notes in this report.'
+        : `${credits.length} credit note${credits.length === 1 ? '' : 's'} totalling ${zar(creditTotal)}, ` +
+          `reducing spend by ${zar(Math.abs(creditTotal))} (` +
+          `${Object.entries(creditStatus).map(([name, n]) => `${n} ${name}`).join(', ')})`;
     const biggest = rows.reduce((a, b) => (Math.abs(b.amount) > Math.abs(a.amount) ? b : a));
     return {
       documentCount: rows.length,
@@ -91,6 +127,7 @@ function buildFacts(report) {
       netByStatus: asMoney(groupSum((r) => r.status)),
       netByMonth: asMoney(byMonth),
       monthChanges: monthChanges(byMonth),
+      creditNotes,
       netByVendor: asMoney(groupSum((r) => r.vendor)),
       largestDocument: {
         vendor: biggest.vendor,
@@ -136,6 +173,8 @@ Rules:
 - If "facts" is given, copy its amounts exactly as written, for example "R 2 530,00".
 - For trends, use the sentences in facts.monthChanges and keep their words ("rose" or "fell").
   Totals by status (Pending, Approved, Rejected) are not trends: put them in "anomalies" or "insights".
+- If facts.creditNotes says there are credit notes, make the FIRST item in "insights" about them,
+  copying the amounts in that sentence exactly. If it says there are none, do not mention credit notes.
 - Never invent vendors or dates.
 - Each item is one sentence of 25 words or fewer. Write amounts like "R 2 530,00" and "-R 425,50".
 - If the data covers only one month, say there is too little data for a trend.
@@ -146,6 +185,7 @@ ${JSON.stringify(data)}`;
 }
 
 // GET /api/insights/spend?status=Approved ... (same filters as the reports)
+// Add &refresh=1 to ask the AI again even if there is a saved answer
 router.get('/:type', requireAuth, limiter, async (req, res) => {
   try {
     const report = await runReport(req.params.type, req.query);
@@ -160,10 +200,27 @@ router.get('/:type', requireAuth, limiter, async (req, res) => {
       });
     }
 
-    const { text, model } = await askGemini(buildPrompt(report));
-    const parsed = insightSchema.safeParse(JSON.parse(text));
-    if (!parsed.success) throw new Error('AI sent an unexpected answer');
-    res.json({ ...parsed.data, model });
+    const prompt = buildPrompt(report);
+    const key = crypto.createHash('sha256').update(prompt).digest('hex');
+
+    // ?refresh=1 (the Refresh button) skips the saved answer
+    const saved = req.query.refresh === '1' ? null : cacheGet(key);
+    if (saved) return res.json(saved);
+
+    // If the same question is already with the AI (for example the Home page and the
+    // Insights page loading together), share that one answer instead of asking twice
+    if (!inflight.has(key)) {
+      const job = (async () => {
+        const { text, model } = await askGemini(prompt);
+        const parsed = insightSchema.safeParse(JSON.parse(text));
+        if (!parsed.success) throw new Error('AI sent an unexpected answer');
+        const result = { ...parsed.data, model };
+        cacheSet(key, result);
+        return result;
+      })().finally(() => inflight.delete(key));
+      inflight.set(key, job);
+    }
+    res.json(await inflight.get(key));
   } catch (err) {
     if (err.status) return res.status(err.status).json({ error: err.message });
     console.error('Insights error:', err.message);
