@@ -4,6 +4,7 @@ import documentRoutes from './routes/documentRoutes.js';
 import workflowRoutes from './routes/workflowRoutes.js';
 import notificationRoutes from './routes/notificationRoutes.js';
 import reportRoutes from './routes/reportRoutes.js';
+import insightRoutes from './routes/insightRoutes.js';
 
 // Tools for building file paths
 import path from 'path';
@@ -56,7 +57,7 @@ app.use('/api/documents', documentRoutes);
 app.use('/api/documents', workflowRoutes);
 app.use('/api/notifications', notificationRoutes); 
 app.use('/api/reports', reportRoutes);
-
+app.use('/api/insights', insightRoutes);
 // Any other /api path doesn't exist: reply with JSON, not a web page
 app.use('/api', (req, res) => res.status(404).json({ error: 'Not found' }));
 

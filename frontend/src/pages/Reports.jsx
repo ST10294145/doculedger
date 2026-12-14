@@ -31,18 +31,30 @@ function formatCell(value, type) {
   return value;
 }
 
+// The three lists of AI findings
+const INSIGHT_GROUPS = [
+  { key: 'trends', title: 'Trends' },
+  { key: 'anomalies', title: 'Anomalies' },
+  { key: 'insights', title: 'Spending insights' },
+];
+
 export default function Reports() {
   const [type, setType] = useState('spend');
   const [filters, setFilters] = useState(EMPTY);
   const [report, setReport] = useState(null);
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(true);
+  const [insights, setInsights] = useState(null);
+  const [insightsLoading, setInsightsLoading] = useState(false);
+  const [insightsError, setInsightsError] = useState('');
 
   // Re-runs the report whenever the tab or any filter changes.
   // The short wait means it does not search on every single key press.
   useEffect(() => {
     let cancelled = false; // ignore answers that arrive after we moved on
     setLoading(true);
+    setInsights(null); // old AI findings no longer match the table
+    setInsightsError('');
     const timer = setTimeout(() => {
       api(`/api/reports/${type}?${toParams(filters)}`)
         .then((data) => {
@@ -78,6 +90,19 @@ export default function Reports() {
     const params = toParams(filters);
     params.set('format', format);
     window.location.href = `/api/reports/${type}/export?${params}`;
+  }
+
+  // Asks the AI to comment on the report on screen
+  async function getInsights() {
+    setInsightsLoading(true);
+    setInsightsError('');
+    try {
+      setInsights(await api(`/api/insights/${type}?${toParams(filters)}`));
+    } catch (err) {
+      setInsightsError(err.message);
+    } finally {
+      setInsightsLoading(false);
+    }
   }
 
   return (
@@ -153,8 +178,39 @@ export default function Reports() {
           </button>
           <button onClick={() => download('pdf')}>Download PDF</button>
           <button onClick={() => download('xlsx')}>Download Excel</button>
+          <button onClick={getInsights} disabled={insightsLoading}>
+            {insightsLoading ? 'Thinking...' : 'AI insights'}
+          </button>
         </div>
       </div>
+
+      {(insights || insightsError || insightsLoading) && (
+        <div className="card">
+          <h3>AI insights</h3>
+          {insightsLoading && <p className="hint">The AI is reading this report...</p>}
+          {insightsError && <p className="msg-error">{insightsError}</p>}
+          {insights && (
+            <>
+              {INSIGHT_GROUPS.map((group) =>
+                insights[group.key].length > 0 ? (
+                  <div key={group.key}>
+                    <h4>{group.title}</h4>
+                    <ul>
+                      {insights[group.key].map((text, i) => (
+                        <li key={i}>{text}</li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null
+              )}
+              <p className="hint">
+                Written by AI from the table below{insights.model ? ` (${insights.model})` : ''}.
+                Always check the numbers.
+              </p>
+            </>
+          )}
+        </div>
+      )}
 
       <div className="card">
         {error && <p className="msg-error">{error}</p>}
