@@ -8,7 +8,7 @@ The site runs on a free Render plan, so if nobody has used it for 15 minutes the
 
 ## Test logins
 
-All five accounts use the same password, which is in my submission email (it is not stored in this repo).
+All five accounts use the same password, which is in my submission email (it is not stored in this repo). Only one person can use an account at a time (see "One person per account" below).
 
 | Role | Email | What it can do |
 | --- | --- | --- |
@@ -27,6 +27,7 @@ All five accounts use the same password, which is in my submission email (it is 
 ## What it does
 
 - **Login and roles.** Five roles, enforced on the server. Hiding a button is never the only protection. A login lasts one hour.
+- **One person per account.** While someone is actively using an account, a second login is refused. Logging out frees it at once, and a closed tab frees it by itself after about 2 minutes.
 - **Home.** Summary blocks (what is waiting for you, approved, rejected, net spend, net VAT), a monthly spend chart, a status chart and the latest AI insights.
 - **Documents and upload.** The upload box and the document list are on one page. Accepts invoices and credit notes only (PDF, PNG or JPG, max 4 MB). Other file types, other documents and oversized files are rejected.
 - **AI extraction.** Gemini reads the file and fills in vendor, invoice number, date, VAT and total. The details are **read-only**: nobody can edit them. Low-confidence or missing details are flagged. If something is wrong, the uploader discards the upload and sends a clearer file.
@@ -60,7 +61,7 @@ doculedger/
 │   └── src/
 │       ├── server.js            starts the server and connects the routes
 │       ├── db.js                database connection
-│       ├── auth.js              login token, requireAuth, requireRole
+│       ├── auth.js              login token, one-session rule, requireAuth, requireRole
 │       ├── ai.js                Gemini calls with retry and backup model
 │       ├── seed.js              creates the five test users
 │       └── routes/
@@ -99,6 +100,7 @@ Environment variables on Render: `DATABASE_URL`, `JWT_SECRET`, `GEMINI_API_KEY` 
 
 - **Passwords** are hashed with bcrypt. Wrong email and wrong password give the same error message.
 - **Login** uses a JWT stored in an httpOnly cookie (JavaScript cannot read it), `sameSite=lax`, and `secure` in production. It lasts one hour. The lifetime is one number in `backend/src/auth.js`.
+- **One session per account.** Each login gets its own session id, saved on the user and checked on every request. The check is a single database update, so two logins at the same moment cannot both get in.
 - **Rate limits:** 20 login attempts per 15 minutes per IP. AI insights are limited to 40 per minute.
 - **Roles are checked on the server** for every route, including which approval stage a person may act on.
 - **Details cannot be edited.** The server refuses any edit request (error 405), so a hand-made request cannot change an amount.
@@ -120,6 +122,7 @@ These are choices I made on purpose.
 - **Drafts are private.** A document that is uploaded but not yet submitted is only visible to the uploader and Admin, and is never counted in reports.
 - **Delete is permanent.** An uploader can delete their own Draft or Rejected documents, and Admin can delete any. The document and its history are removed. With more time I would change this to a soft delete.
 - **Rand only.** Every total is in rand, so a document in another currency is refused instead of being counted at the wrong value.
+- **One person per account, by activity.** A second login is refused only while the first person is active (the page checks in every 15 seconds). I chose this over "block until logout" so a closed tab can never lock an account for long.
 - **The AI never does the maths.** Totals, months and "rose or fell" wording are worked out by code and handed to the AI, which only writes the sentences. Answers are kept for 30 minutes so repeat visits cost nothing.
 - **Reports default to "All statuses"** so nothing is hidden by a default filter. Amount filters use the size of the amount, so a credit note of -R 425 matches "min 400". Reports have no AI text. The AI insights live on their own page.
 
@@ -130,6 +133,7 @@ These are choices I made on purpose.
 - `INV01` and `INV001` are not treated as the same invoice number. `INV-001` and `inv 001` are.
 - Vendors are grouped by exact name, so "Acme" and "Acme (Pty) Ltd" show as two vendors.
 - One person with two accounts could get around the one-stage-per-document rule. Linking accounts to real staff records would fix that.
+- The one-person-per-account rule means two people sharing a test login at the same time can block each other for up to 2 minutes. It is one switch (`SINGLE_SESSION`) in `backend/src/auth.js`.
 - Notifications are in the app only, not email.
 - After the one-hour login ends, an open page may show an error until it is refreshed.
 - Users are created by the seed script. There is no user management page yet.
