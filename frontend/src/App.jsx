@@ -4,7 +4,6 @@ import Login from './pages/Login';
 import Dashboard from './pages/Dashboard';
 import Documents from './pages/Documents';
 import DocumentDetail from './pages/DocumentDetail';
-import EditDocument from './pages/EditDocument';
 import Reports from './pages/Reports';
 import Insights from './pages/Insights';
 
@@ -23,11 +22,12 @@ export default function App() {
       <Route path="/" element={<Protected><Dashboard /></Protected>} />
       <Route path="/documents" element={<Protected><Documents /></Protected>} />
       <Route path="/documents/:id" element={<Protected><DocumentDetail /></Protected>} />
-      <Route path="/documents/:id/edit" element={<Protected><EditDocument /></Protected>} />
       <Route path="/reports" element={<Protected><Reports /></Protected>} />
       <Route path="/insights" element={<Protected><Insights /></Protected>} />
       {/* Old address: uploading now lives on the Documents page */}
       <Route path="/upload" element={<Navigate to="/documents" replace />} />
+      {/* Any other address (like the old edit page) goes Home */}
+      <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
   );
 }

@@ -2,7 +2,6 @@ import { Router } from 'express';
 import multer from 'multer';
 import crypto from 'crypto';
 import { fileTypeFromBuffer } from 'file-type';
-import { z } from 'zod';
 import { pool } from '../db.js';
 import { requireAuth, requireRole } from '../auth.js';
 import { extractFromFile } from '../ai.js';
@@ -141,19 +140,9 @@ router.post(
   }
 );
 
-// What the review form must send back
-const editSchema = z.object({
-  doc_type: z.enum(['invoice', 'credit_note']),
-  vendor: z.string().trim().min(1).max(200),
-  invoice_number: z.string().trim().min(1).max(100),
-  invoice_date: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
-  vat_amount: z.coerce.number(),
-  amount: z.coerce.number(),
-});
-
-// Loads a document this user may change: their own (or any, for Admin),
+// Loads a document this user may submit: their own (or any, for Admin),
 // and only while it is a Draft or Rejected
-async function loadEditable(req, res) {
+async function loadSubmittable(req, res) {
   const id = Number(req.params.id);
   if (!Number.isInteger(id)) {
     res.status(404).json({ error: 'Document not found' });
@@ -173,44 +162,21 @@ async function loadEditable(req, res) {
     return null;
   }
   if (!['Draft', 'Rejected'].includes(doc.status)) {
-    res.status(409).json({ error: 'This document can no longer be edited' });
+    res.status(409).json({ error: 'This document is already in the approval process' });
     return null;
   }
   return doc;
 }
 
-// Save the corrected fields
-router.put('/:id', requireAuth, requireRole(...UPLOAD_ROLES), async (req, res) => {
-  const doc = await loadEditable(req, res);
-  if (!doc) return;
-
-  const parsed = editSchema.safeParse(req.body);
-  if (!parsed.success) {
-    return res.status(400).json({ error: 'Please fill in every field correctly' });
-  }
-  const f = parsed.data;
-
-  // Credit notes are always stored as negative amounts
-  const sign = f.doc_type === 'credit_note' ? -1 : 1;
-  const updated = await pool.query(
-    `update documents set doc_type = $1, vendor = $2, invoice_number = $3,
-       invoice_number_normalized = $4, invoice_date = $5, vat_amount = $6,
-       amount = $7, updated_at = now()
-     where id = $8
-     returning id, doc_type, status, vendor, invoice_number, invoice_number_normalized,
-               invoice_date, vat_amount, amount`,
-    [
-      f.doc_type, f.vendor, f.invoice_number, normalizeInvoiceNumber(f.invoice_number),
-      f.invoice_date, sign * Math.abs(f.vat_amount), sign * Math.abs(f.amount), doc.id,
-    ]
-  );
-  const duplicates = await findDuplicates(updated.rows[0]);
-  res.json({ document: updated.rows[0], duplicates });
+// The details the AI read are read-only: nobody can change them after the upload.
+// If the AI read something wrong, the document is deleted and a clearer file is uploaded.
+router.put('/:id', requireAuth, (req, res) => {
+  res.status(405).json({ error: 'Documents cannot be edited. Delete it and upload a corrected file.' });
 });
 
 // Submit for approval: starts the 3-step workflow at stage 1
 router.post('/:id/submit', requireAuth, requireRole(...UPLOAD_ROLES), async (req, res) => {
-  const doc = await loadEditable(req, res);
+  const doc = await loadSubmittable(req, res);
   if (!doc) return;
 
   const check = await pool.query(
@@ -219,7 +185,9 @@ router.post('/:id/submit', requireAuth, requireRole(...UPLOAD_ROLES), async (req
   );
   const d = check.rows[0];
   if (!d.vendor || !d.invoice_number || !d.invoice_date || d.amount == null) {
-    return res.status(400).json({ error: 'Save all the fields before submitting' });
+    return res.status(400).json({
+      error: 'The AI could not read every detail. Delete this document and upload a clearer file.',
+    });
   }
 
   const action = doc.status === 'Rejected' ? 'resubmitted' : 'submitted';

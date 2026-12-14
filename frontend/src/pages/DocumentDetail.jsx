@@ -223,11 +223,18 @@ export default function DocumentDetail() {
           <p className="hint">{canActReason}</p>
         )}
 
+                {data.canEdit && doc.status === 'Rejected' && (
+          <p className="hint">
+            The details cannot be edited. If something was wrong, delete this document and upload
+            a corrected file. Otherwise you can resubmit it as it is.
+          </p>
+        )}
+
         {(data.canEdit || data.canDelete) && (
           <div className="row">
             {data.canEdit && (
-              <button onClick={() => navigate(`/documents/${doc.id}/edit`)}>
-                {doc.status === 'Rejected' ? 'Fix and resubmit' : 'Edit and submit'}
+              <button disabled={busy} onClick={() => act('submit', {})}>
+                {doc.status === 'Rejected' ? 'Resubmit as it is' : 'Submit for approval'}
               </button>
             )}
             {data.canDelete && !confirmDelete && (

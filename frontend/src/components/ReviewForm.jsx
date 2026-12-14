@@ -1,22 +1,33 @@
-// AI confidence below this gets highlighted for the user to double check
+import { Fragment } from 'react';
+import { money } from '../format';
+
+// AI confidence below this gets a warning
 const LOW = 0.7;
 
-// The form fields. "conf" is the matching key in the AI confidence data.
-// To add a new field to the form, add one line here.
+// The details shown. "conf" is the matching key in the AI confidence data.
+// To show another detail, add one line here.
 const FIELDS = [
-  { key: 'vendor', label: 'Vendor', type: 'text', conf: 'vendor' },
-  { key: 'invoice_number', label: 'Invoice number', type: 'text', conf: 'invoice_number' },
-  { key: 'invoice_date', label: 'Date', type: 'date', conf: 'invoice_date' },
-  { key: 'vat_amount', label: 'VAT amount', type: 'number', conf: 'vat_amount' },
-  { key: 'amount', label: 'Total amount (incl. VAT)', type: 'number', conf: 'total_amount' },
+  { key: 'vendor', label: 'Vendor', conf: 'vendor' },
+  { key: 'invoice_number', label: 'Invoice number', conf: 'invoice_number' },
+  { key: 'invoice_date', label: 'Date', conf: 'invoice_date' },
+  { key: 'vat_amount', label: 'VAT amount', conf: 'vat_amount', isMoney: true },
+  { key: 'amount', label: 'Total amount (incl. VAT)', conf: 'total_amount', isMoney: true },
 ];
 
-// The fields people check and correct. Used when uploading and when editing.
-export default function ReviewForm({ form, setForm, aiConfidence, duplicates }) {
-  // Is this field uncertain (low AI confidence) or empty?
+const isEmpty = (value) => value === null || value === undefined || value === '';
+
+// Shows what the AI read from the document. This is read-only: nobody edits these details.
+export default function ReviewForm({ doc, duplicates }) {
+  // Did the AI miss this one, or was it unsure?
   function needsCheck(field) {
-    const c = aiConfidence?.[field.conf];
-    return (c != null && c < LOW) || form[field.key] === '';
+    const c = doc.ai_confidence?.[field.conf];
+    return (c != null && c < LOW) || isEmpty(doc[field.key]);
+  }
+
+  function show(field) {
+    const value = doc[field.key];
+    if (isEmpty(value)) return 'Not found';
+    return field.isMoney ? money(Number(value)) : value;
   }
 
   return (
@@ -32,30 +43,22 @@ export default function ReviewForm({ form, setForm, aiConfidence, duplicates }) 
         </div>
       )}
 
-      <label>Document type</label>
-      <select
-        value={form.doc_type}
-        onChange={(e) => setForm({ ...form, doc_type: e.target.value })}
-      >
-        <option value="invoice">Invoice</option>
-        <option value="credit_note">Credit note</option>
-      </select>
+      <div className="detail-grid">
+        <span className="muted">Document type</span>
+        <span>{doc.doc_type === 'credit_note' ? 'Credit note' : 'Invoice'}</span>
 
-      {FIELDS.map((f) => (
-        <div key={f.key}>
-          <label>{f.label}</label>
-          <input
-            type={f.type}
-            step="0.01"
-            className={needsCheck(f) ? 'low' : ''}
-            value={form[f.key]}
-            onChange={(e) => setForm({ ...form, [f.key]: e.target.value })}
-          />
-          {needsCheck(f) && <span className="hint">Please check this field</span>}
-        </div>
-      ))}
+        {FIELDS.map((f) => (
+          <Fragment key={f.key}>
+            <span className="muted">{f.label}</span>
+            <span className={needsCheck(f) ? 'low' : ''}>
+              {show(f)}
+              {needsCheck(f) && <span className="hint"> The AI was not sure about this one</span>}
+            </span>
+          </Fragment>
+        ))}
+      </div>
 
-      {form.doc_type === 'credit_note' && (
+      {doc.doc_type === 'credit_note' && (
         <p className="muted">Credit notes are saved as negative amounts.</p>
       )}
     </>
